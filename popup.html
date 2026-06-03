@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Network Requests</title>
+    <style>
+        body {
+            font-family: 'Open Sans', sans-serif;
+            background-color: #ffffff;
+            margin: 0;
+            padding: 0;
+        }
+        .container {
+            padding: 20px;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .header h2 {
+            margin: 0;
+            color: #333;
+        }
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .control-group {
+            display: flex;
+            align-items: center;
+        }
+        .download-btn {
+            background-color: #007BFF;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            cursor: pointer;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        .download-btn:hover {
+            background-color: #0056b3;
+        }
+        #requestCount {
+            font-size: 16px;
+            margin-right: 20px;
+            color: #333;
+        }
+        #filterDropdown, #fileTypeDropdown {
+            padding: 8px;
+            font-size: 14px;
+            margin-right: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            background-color: white;
+            cursor: pointer;
+        }
+        .dropdown-container {
+            position: relative;
+        }
+        .file-type-filters {
+            display: none;
+            position: absolute;
+            background-color: white;
+            border: 1px solid #ddd;
+            padding: 10px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+            z-index: 1;
+            top: 35px;
+            right: 0;
+            border-radius: 4px;
+        }
+        .file-type-filters label {
+            display: flex;
+            align-items: center;
+            padding: 5px 0;
+            font-size: 14px;
+        }
+        .file-type-filters input {
+            margin-right: 5px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+        th {
+            background-color: #f2f2f2;
+            font-weight: bold;
+            cursor: pointer;
+            position: relative;
+        }
+        th[data-column="fileType"] {
+            cursor: default;
+        }
+        th .sort-indicator {
+            margin-left: 5px;
+            display: inline-block;
+            width: 0;
+            height: 0;
+            border-left: 4px solid transparent;
+            border-right: 4px solid transparent;
+        }
+        th.sorted-asc .sort-indicator {
+            border-bottom: 6px solid #007BFF;
+        }
+        th.sorted-desc .sort-indicator {
+            border-top: 6px solid #007BFF;
+        }
+        tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+        tr:hover {
+            background-color: #f1f1f1;
+        }
+        .url-cell {
+            max-width: 300px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        a {
+            color: #007BFF;
+            text-decoration: none;
+        }
+        a:hover {
+            text-decoration: underline;
+        }
+        .footer {
+            text-align: right;
+            font-size: 12px;
+            margin-top: 20px;
+            color: #555;
+        }
+        .tooltip {
+            position: relative;
+            display: inline-block;
+        }
+        .tooltip .tooltiptext {
+            visibility: hidden;
+            width: 200px;
+            background-color: #555;
+            color: #fff;
+            text-align: left;
+            border-radius: 6px;
+            padding: 10px;
+            position: absolute;
+            z-index: 1;
+            bottom: 100%;
+            left: 50%;
+            margin-left: -100px;
+            opacity: 0;
+            transition: opacity 0.3s;
+            white-space: pre-line;
+        }
+        .tooltip:hover .tooltiptext {
+            visibility: visible;
+            opacity: 1;
+        }
+        .method-cell {
+            padding: 10px;
+            border: none;
+            width: 50px;
+        }
+        .show {
+            display: block;
+        }
+        /* Color coding for rows based on file types */
+        .row-js {
+            background-color: #fffdd0 !important; /* Light Yellow */
+        }
+        .row-css {
+            background-color: #d0f0c0 !important; /* Light Green */
+        }
+        .row-html {
+            background-color: #ffcccb !important; /* Light Pink */
+        }
+        .row-image {
+            background-color: #add8e6 !important; /* Light Blue */
+        }
+        .row-font {
+            background-color: #e6e6fa !important; /* Light Purple */
+        }
+        .row-video {
+            background-color: #f08080 !important; /* Light Coral */
+        }
+        .row-audio {
+            background-color: #f5deb3 !important; /* Wheat */
+        }
+        .row-json {
+            background-color: #fafad2 !important; /* Light Goldenrod Yellow */
+        }
+        .row-xhr {
+            background-color: #faf0e6 !important; /* Linen */
+        }
+        .row-other {
+            background-color: #d3d3d3 !important; /* Light Gray */
+        }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h2>Network Inspector v1.2</h2>
+            <button class="download-btn" id="downloadCsv">Export CSV</button>
+        </div>
+        <div class="controls">
+            <div class="control-group">
+                <div id="requestCount">Total Requests: 0</div>
+                <select id="filterDropdown">
+                    <option value="all">All</option>
+                    <option value="local">Local</option>
+                    <option value="third-party">3rd Party</option>
+                </select>
+            </div>
+            <div class="dropdown-container">
+                <button id="fileTypeDropdown">File Types</button>
+                <div class="file-type-filters" id="fileTypeFilters">
+                    <label><input type="checkbox" value="js" checked> JS</label>
+                    <label><input type="checkbox" value="css" checked> CSS</label>
+                    <label><input type="checkbox" value="html" checked> HTML</label>
+                    <label><input type="checkbox" value="image" checked> Images</label>
+                    <label><input type="checkbox" value="font" checked> Fonts</label>
+                    <label><input type="checkbox" value="video" checked> Videos</label>
+                    <label><input type="checkbox" value="audio" checked> Audio</label>
+                    <label><input type="checkbox" value="json" checked> JSON</label>
+                    <label><input type="checkbox" value="xhr" checked> XHR</label>
+                    <label><input type="checkbox" value="other" checked> Other</label>
+                </div>
+            </div>
+        </div>
+        <table id="requestsTable">
+            <thead>
+                <tr>
+                    <th>Type</th>
+                    <th data-column="url">URL<span class="sort-indicator"></span></th>
+                    <th data-column="status">Status Code<span class="sort-indicator"></span></th>
+                    <th data-column="size">Size (bytes)<span class="sort-indicator"></span></th>
+                    <th data-column="method">Method<span class="sort-indicator"></span></th>
+                    <th data-column="duration">Duration (ms)<span class="sort-indicator"></span></th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody id="requestList"></tbody>
+        </table>
+        <div class="footer">
+            <a href="https://chrisleverseo.com" target="_blank" rel="noopener noreferrer">Published by Chris Lever</a>
+        </div>
+    </div>
+    <script src="popup.js"></script>
+</body>
+</html>
